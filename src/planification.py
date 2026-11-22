@@ -47,8 +47,11 @@ def _ordonner(taches):
 
 
 def planifier(taches, disponibilites, session_max=90, pause=10,
-              max_minutes_jour=360, bloc_min=15):
-    """Propose un planning. `disponibilites` : liste de {"debut", "fin"} (texte ISO)."""
+              max_minutes_jour=360, bloc_min=15, minutes_deja_planifiees=None):
+    """Propose un planning. `disponibilites` : liste de {"debut", "fin"} (texte ISO).
+
+    `minutes_deja_planifiees` : {date: minutes} déjà occupées par d'autres sessions
+    (utilisé par la replanification pour respecter la limite journalière)."""
     a_faire = [t for t in taches if t.get("statut", "a_faire") in STATUTS_A_PLANIFIER]
     ordre, circulaires = _ordonner(a_faire)
     creneaux = sorted(
@@ -58,7 +61,7 @@ def planifier(taches, disponibilites, session_max=90, pause=10,
     sessions, non_planifiees, avertissements = [], [], []
     place = {}          # id de tâche -> minutes restantes à planifier
     fin_tache = {}
-    utilise = {}        # date -> minutes déjà planifiées
+    utilise = dict(minutes_deja_planifiees or {})  # date -> minutes déjà planifiées
     curseur, ci = None, 0
 
     for t in circulaires:

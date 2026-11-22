@@ -3,10 +3,13 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from .clarification import questions_clarification
+from .autonomie import DonneesInsuffisantes, recommander_autonomie
 from .conflits import detecter_conflits
 from .decomposition import ErreurDecomposition, decomposer
 from .modeles import modele_factice
+from .indicateurs import indicateurs_par_semaine
 from .planification import planifier
+from .replanification import replanifier
 from .validation import valider
 
 app = FastAPI(title="KPODA AI - module IA")
@@ -29,6 +32,24 @@ class DemandeConflits(BaseModel):
     sessions: list[dict]
     max_minutes_jour: int = Field(default=360, ge=30, le=720)
     repos_minutes: int = Field(default=10, ge=0, le=60)
+
+
+class DemandeReplanification(BaseModel):
+    taches: list[dict] = Field(min_length=1)
+    sessions: list[dict] = Field(min_length=1)
+    disponibilites: list[dict] = Field(min_length=1)
+    maintenant: str
+    session_max: int = Field(default=90, ge=15, le=240)
+    pause: int = Field(default=10, ge=0, le=60)
+    max_minutes_jour: int = Field(default=360, ge=30, le=720)
+
+
+class DemandeIndicateurs(BaseModel):
+    taches: list[dict] = []
+    sessions: list[dict] = []
+    reports: list[dict] = []
+    debut: str                      # premier jour de la première semaine (AAAA-MM-JJ)
+    nb_semaines: int = Field(ge=1, le=26)
 
 
 @app.get("/sante")
@@ -71,3 +92,49 @@ def conflits(demande: DemandeConflits):
                                               demande.repos_minutes)}
     except (KeyError, ValueError, TypeError) as e:
         raise HTTPException(status_code=422, detail=f"données invalides : {e}")
+
+
+@app.post("/replanifier")
+def replanifier_taches(demande: DemandeReplanification):
+    """Nouveaux créneaux pour les sessions manquées ou interrompues (à valider)."""
+    try:
+        res = replanifier(demande.taches, demande.sessions, demande.disponibilites, demande.maintenant,
+                          demande.session_max, demande.pause, demande.max_minutes_jour)
+    except (KeyError, ValueError, TypeError) as e:
+        raise HTTPException(status_code=422, detail=f"données invalides : {e}")
+    if res["replanification"]:
+        erreurs = valider(res["replanification"], "replanification")
+        if erreurs:
+            raise HTTPException(status_code=500, detail="; ".join(erreurs))
+    return res
+
+
+def _tableau(demande):
+    df = indicateurs_par_semaine(demande.taches, demande.sessions, demande.reports,
+                                 demande.debut, demande.nb_semaines)
+    return df
+
+
+@app.post("/indicateurs")
+def indicateurs(demande: DemandeIndicateurs):
+    """Indicateurs d'avancement par semaine (valeur absente = rien à mesurer cette semaine)."""
+    try:
+        df = _tableau(demande)
+    except (KeyError, ValueError, TypeError) as e:
+        raise HTTPException(status_code=422, detail=f"données invalides : {e}")
+    return {"par_semaine": df.astype(object).where(df.notna(), None).to_dict("records")}
+
+
+@app.post("/autonomie")
+def autonomie(demande: DemandeIndicateurs):
+    """Recommandation proposée au parent (maintenir, assouplir ou renforcer). Jamais appliquée seule."""
+    try:
+        reco = recommander_autonomie(_tableau(demande))
+    except DonneesInsuffisantes as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except (KeyError, ValueError, TypeError) as e:
+        raise HTTPException(status_code=422, detail=f"données invalides : {e}")
+    erreurs = valider(reco, "recommandation_autonomie")
+    if erreurs:
+        raise HTTPException(status_code=500, detail="; ".join(erreurs))
+    return reco
