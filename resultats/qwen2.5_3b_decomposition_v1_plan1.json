@@ -1,0 +1,153 @@
+{
+  "objectif": "Préparer l'examen de statistiques",
+  "statut_proposition": "propose",
+  "hypotheses": [
+    "10 heures disponibles pour la préparation",
+    "N'importe quel niveau de statistiques"
+  ],
+  "etapes": [
+    {
+      "id": "E1",
+      "titre": "Analyser les sujets importants",
+      "indicateur_progression": "Sujets analysés (3 sur 5)",
+      "taches": [
+        {
+          "id": "T1",
+          "titre": "Revoir les chapitres clés",
+          "duree_minutes": 60,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": []
+        },
+        {
+          "id": "T2",
+          "titre": "Établir un plan de révision",
+          "duree_minutes": 45,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E2",
+      "titre": "Réviser les sujets",
+      "indicateur_progression": "Sujets maîtrisés (2 sur 5)",
+      "taches": [
+        {
+          "id": "T3",
+          "titre": "Réviser les probabilités",
+          "duree_minutes": 90,
+          "priorite": "haute",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T1"
+          ]
+        },
+        {
+          "id": "T4",
+          "titre": "Réviser les graphiques et les diagrammes",
+          "duree_minutes": 60,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E3",
+      "titre": "Réviser les exercices",
+      "indicateur_progression": "Exercices résolus (2 sur 5)",
+      "taches": [
+        {
+          "id": "T5",
+          "titre": "Réviser les exercices de probabilités",
+          "duree_minutes": 90,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T3"
+          ]
+        },
+        {
+          "id": "T6",
+          "titre": "Réviser les exercices de graphiques",
+          "duree_minutes": 60,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E4",
+      "titre": "Réviser les concepts clés",
+      "indicateur_progression": "Concepts maîtrisés (2 sur 5)",
+      "taches": [
+        {
+          "id": "T7",
+          "titre": "Réviser les concepts de statistiques",
+          "duree_minutes": 90,
+          "priorite": "haute",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T1"
+          ]
+        },
+        {
+          "id": "T8",
+          "titre": "Réviser les concepts de probabilités",
+          "duree_minutes": 60,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E5",
+      "titre": "Réviser les méthodes de résolution",
+      "indicateur_progression": "Méthodes maîtrisées (2 sur 5)",
+      "taches": [
+        {
+          "id": "T9",
+          "titre": "Réviser les méthodes de résolution de probabilités",
+          "duree_minutes": 90,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T3"
+          ]
+        },
+        {
+          "id": "T10",
+          "titre": "Réviser les méthodes de résolution de graphiques",
+          "duree_minutes": 60,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T4"
+          ]
+        }
+      ]
+    }
+  ]
+}

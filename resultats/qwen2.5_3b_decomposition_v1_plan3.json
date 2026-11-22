@@ -1,0 +1,67 @@
+{
+  "objectif": "Reprendre une activité physique régulière",
+  "statut_proposition": "propose",
+  "hypotheses": [
+    "J'ai entre 30 et 60 minutes disponibles chaque jour pour faire de l'exercice",
+    "Je veux commencer par une marche rapide de 20 minutes"
+  ],
+  "etapes": [
+    {
+      "id": "E1",
+      "titre": "Établir un calendrier d'exercice",
+      "indicateur_progression": "Calendrier d'exercice établi (1 sur 1)",
+      "taches": [
+        {
+          "id": "T1",
+          "titre": "Écrire le calendrier d'exercice",
+          "duree_minutes": 15,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": []
+        }
+      ]
+    },
+    {
+      "id": "E2",
+      "titre": "Préparer l'environnement",
+      "indicateur_progression": "Environnement prêt (1 sur 1)",
+      "taches": [
+        {
+          "id": "T2",
+          "titre": "Acheter des chaussures de running",
+          "duree_minutes": 10,
+          "priorite": "basse",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": []
+        },
+        {
+          "id": "T3",
+          "titre": "Acheter un tapis de course",
+          "duree_minutes": 10,
+          "priorite": "basse",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": []
+        }
+      ]
+    },
+    {
+      "id": "E3",
+      "titre": "Commencer l'exercice",
+      "indicateur_progression": "Premier exercice réalisé (1 sur 1)",
+      "taches": [
+        {
+          "id": "T4",
+          "titre": "Marche rapide de 20 minutes",
+          "duree_minutes": 20,
+          "priorite": "haute",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": []
+        }
+      ]
+    }
+  ]
+}

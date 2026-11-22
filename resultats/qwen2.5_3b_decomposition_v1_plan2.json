@@ -1,0 +1,136 @@
+{
+  "objectif": "Trouver un stage de deux mois",
+  "statut_proposition": "propose",
+  "hypotheses": [
+    "Aucune information sur le temps disponible",
+    "Aucune information sur les domaines de recherche",
+    "Aucune information sur les compétences requises"
+  ],
+  "etapes": [
+    {
+      "id": "E1",
+      "titre": "Définir les critères du stage",
+      "indicateur_progression": "Critères définis (2 sur 2)",
+      "taches": [
+        {
+          "id": "T1",
+          "titre": "Déterminer les domaines de recherche",
+          "duree_minutes": 60,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": []
+        },
+        {
+          "id": "T2",
+          "titre": "Définir les compétences requises",
+          "duree_minutes": 60,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E2",
+      "titre": "Rechercher des opportunités de stage",
+      "indicateur_progression": "Opportunités trouvées (2 sur 2)",
+      "taches": [
+        {
+          "id": "T3",
+          "titre": "Interroger les entreprises",
+          "duree_minutes": 120,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T1",
+            "T2"
+          ]
+        },
+        {
+          "id": "T4",
+          "titre": "Vérifier les conditions de chaque stage",
+          "duree_minutes": 120,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E3",
+      "titre": "Évaluer les opportunités trouvées",
+      "indicateur_progression": "Opportunités évaluées (2 sur 2)",
+      "taches": [
+        {
+          "id": "T5",
+          "titre": "Évaluer la pertinence du stage",
+          "duree_minutes": 60,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T3"
+          ]
+        },
+        {
+          "id": "T6",
+          "titre": "Évaluer la compatibilité des compétences",
+          "duree_minutes": 60,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T3",
+            "T5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E4",
+      "titre": "Sélectionner le stage",
+      "indicateur_progression": "Stage sélectionné (1 sur 1)",
+      "taches": [
+        {
+          "id": "T7",
+          "titre": "Sélectionner le stage le plus pertinent",
+          "duree_minutes": 60,
+          "priorite": "haute",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T3",
+            "T5",
+            "T6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E5",
+      "titre": "Organiser le stage",
+      "indicateur_progression": "Organisation du stage (1 sur 1)",
+      "taches": [
+        {
+          "id": "T8",
+          "titre": "Organiser les détails du stage",
+          "duree_minutes": 60,
+          "priorite": "moyenne",
+          "echeance": null,
+          "statut": "a_faire",
+          "depend_de": [
+            "T7"
+          ]
+        }
+      ]
+    }
+  ]
+}
