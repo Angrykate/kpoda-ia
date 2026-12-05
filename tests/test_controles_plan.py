@@ -106,3 +106,11 @@ def test_choix_de_la_version_du_prompt():
     decomposer("Préparer l'examen", modele, prompt="decomposition_v1.txt")
     assert "Règles de qualité" in vus[0] and "Règles de qualité" not in vus[1]
     assert "Préparer l'examen" in vus[0] and "{objectif}" not in vus[0]
+
+
+def test_habitude_repetition_dans_le_titre_des_etapes():
+    p = plan(titres=("Marcher d'un bon pas", "Faire des étirements", "Alterner marche et course", "Monter des escaliers"))
+    p["etapes"][0]["titre"] = "Semaine 1 : Remise en route"
+    p["etapes"][1]["titre"] = "Semaine 2 : Renforcement progressif"
+    r = controler_plan(p, "Reprendre une activité physique régulière")
+    assert not any("habitude" in a for a in r["avertissements"])

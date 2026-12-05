@@ -64,7 +64,9 @@ def controler_plan(plan, objectif=""):
         if n >= 3 and n / len(verbes) >= 0.5:
             avertissements.append(f"plan répétitif : {n} tâches sur {len(verbes)} commencent par « {verbe} »")
 
-    if obj and _HABITUDE.search(obj) and not any(_RECURRENCE.search(t) for t in titres):
+    # la répétition peut apparaître dans le titre d'une tâche ou d'une étape (« Semaine 1 : ... »)
+    textes = titres + [_norm(e.get("titre", "")) for e in etapes]
+    if obj and _HABITUDE.search(obj) and not any(_RECURRENCE.search(t) for t in textes):
         avertissements.append("objectif d'habitude sans répétition : aucune séance répétée ou répartie sur plusieurs semaines")
 
     return {"erreurs": erreurs, "avertissements": avertissements}
