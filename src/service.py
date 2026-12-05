@@ -1,4 +1,6 @@
 """Service qui expose le module IA (API HTTP)."""
+from typing import Literal
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
@@ -9,6 +11,7 @@ from .decomposition import ErreurDecomposition, decomposer
 from .modeles import modele_factice
 from .indicateurs import indicateurs_par_semaine
 from .planification import planifier
+from .rapports import TYPES, construire_rapport
 from .replanification import replanifier
 from .validation import valider
 
@@ -50,6 +53,15 @@ class DemandeIndicateurs(BaseModel):
     reports: list[dict] = []
     debut: str                      # premier jour de la première semaine (AAAA-MM-JJ)
     nb_semaines: int = Field(ge=1, le=26)
+
+
+class DemandeRapport(BaseModel):
+    type: Literal["quotidien", "hebdomadaire", "parental"]
+    taches: list[dict] = []
+    sessions: list[dict] = []
+    reports: list[dict] = []
+    debut: str                      # jour (quotidien) ou premier jour de la période (AAAA-MM-JJ)
+    nb_semaines: int = Field(default=4, ge=1, le=26)   # utilisé par le rapport parental
 
 
 @app.get("/sante")
@@ -138,3 +150,17 @@ def autonomie(demande: DemandeIndicateurs):
     if erreurs:
         raise HTTPException(status_code=500, detail="; ".join(erreurs))
     return reco
+
+
+@app.post("/rapport")
+def rapport(demande: DemandeRapport):
+    """Rapport quotidien, hebdomadaire ou parental, assemblé par du code (sans modèle d'IA)."""
+    try:
+        res = construire_rapport(demande.type, demande.taches, demande.sessions, demande.reports,
+                                 demande.debut, demande.nb_semaines)
+    except (KeyError, ValueError, TypeError) as e:
+        raise HTTPException(status_code=422, detail=f"données invalides : {e}")
+    erreurs = valider(res, "rapport")
+    if erreurs:
+        raise HTTPException(status_code=500, detail="; ".join(erreurs))
+    return res
