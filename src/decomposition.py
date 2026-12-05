@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from .confidentialite import donnees_identifiantes, masquer
+from .controles_plan import controler_plan
 from .garde_fous import controler_sortie
 from .validation import valider
 
@@ -23,16 +24,28 @@ def extraire_json(texte):
     return json.loads(texte[debut:fin + 1])
 
 
-def decomposer(objectif, modele, max_tentatives=3):
+def _chemin_prompt(prompt):
+    """Accepte un chemin, un nom de fichier (« decomposition_v2.txt ») ou un nom sans extension."""
+    if prompt is None:
+        return PROMPT
+    chemin = Path(prompt)
+    if not chemin.exists() and chemin.parent == Path("."):
+        chemin = PROMPT.parent / (chemin.name if chemin.suffix else chemin.name + ".txt")
+    return chemin
+
+
+def decomposer(objectif, modele, max_tentatives=3, prompt=None, avertissements=None):
     """Retourne un plan validé, ou lève ErreurDecomposition.
 
     `modele` est une fonction texte -> texte. Les données identifiantes sont
-    masquées avant l'envoi. En cas de réponse invalide, on réessaie en
-    indiquant l'erreur au modèle.
+    masquées avant l'envoi. En cas de réponse invalide (schéma, garde-fous ou
+    contrôles de qualité), on réessaie en indiquant l'erreur au modèle.
+    `prompt` choisit la version de la consigne (par défaut PROMPT).
+    `avertissements`, si on passe une liste, la reçoit : défauts non bloquants du plan retenu.
     """
     if donnees_identifiantes(objectif):
         objectif = masquer(objectif)
-    prompt = PROMPT.read_text(encoding="utf-8").replace("{objectif}", objectif)
+    prompt = _chemin_prompt(prompt).read_text(encoding="utf-8").replace("{objectif}", objectif)
     derniere_erreur = "aucune réponse"
     for tentative in range(1, max_tentatives + 1):
         reponse = modele(prompt)
@@ -45,9 +58,15 @@ def decomposer(objectif, modele, max_tentatives=3):
             if not erreurs:
                 violations = controler_sortie(plan)
                 if not violations:
-                    return plan
-                derniere_erreur = ("affirmation interdite : "
-                                   + "; ".join(f"« {v['extrait']} » ({v['chemin']})" for v in violations[:3]))
+                    controle = controler_plan(plan, objectif)
+                    if not controle["erreurs"]:
+                        if avertissements is not None:
+                            avertissements.extend(controle["avertissements"])
+                        return plan
+                    derniere_erreur = "plan de mauvaise qualité : " + "; ".join(controle["erreurs"][:3])
+                else:
+                    derniere_erreur = ("affirmation interdite : "
+                                       + "; ".join(f"« {v['extrait']} » ({v['chemin']})" for v in violations[:3]))
             else:
                 derniere_erreur = "; ".join(erreurs[:5])
         prompt += (f"\n\nTa réponse précédente était invalide ({derniere_erreur}). "
