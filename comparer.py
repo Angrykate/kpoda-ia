@@ -3,7 +3,9 @@
 Exemples :
     python comparer.py llama3.2                          # modèle local (Ollama)
     python comparer.py qwen2.5:3b prompts/decomposition_v1.txt
-    python comparer.py gemini:gemini-3.8-flash prompts/decomposition_v1.txt   # API Gemini
+    python comparer.py gemini:gemini-3.8-flash decomposition_v2               # API Gemini, consigne v2
+    python comparer.py gemini:gemini-3.8-flash decomposition_v2 --objectifs data/evaluation/objectifs_4_1.json
+    python comparer.py gemini:gemini-3.8-flash decomposition_v2 --objectifs data/evaluation/objectifs_4_1.json --limite 5
     python comparer.py --simule                          # test hors connexion
     python comparer.py --resume                          # tableau de synthèse de tous les essais
 """
@@ -22,6 +24,22 @@ OBJECTIFS = [
     "Reprendre une activité physique régulière",
 ]
 DOSSIER = Path("resultats")
+
+
+def charger_objectifs(chemin):
+    """Lit un fichier d'objectifs (format de data/evaluation/objectifs_4_1.json). Retourne la liste des textes."""
+    donnees = json.loads(Path(chemin).read_text(encoding="utf-8"))
+    return [o["objectif"] for o in donnees["objectifs"]]
+
+
+def extraire_option(args, nom):
+    """Retire « --nom valeur » de la liste d'arguments. Retourne (valeur ou None, arguments restants)."""
+    if nom in args:
+        i = args.index(nom)
+        if i + 1 >= len(args):
+            raise SystemExit(f"{nom} demande une valeur")
+        return args[i + 1], args[:i] + args[i + 2:]
+    return None, args
 
 
 def compter(modele):
@@ -88,6 +106,11 @@ def main():
         print(f"\nTableau enregistré dans {DOSSIER / 'comparaison.md'}")
         return
 
+    fichier_objectifs, args = extraire_option(args, "--objectifs")
+    limite, args = extraire_option(args, "--limite")
+    objectifs = charger_objectifs(fichier_objectifs) if fichier_objectifs else OBJECTIFS
+    if limite:
+        objectifs = objectifs[:int(limite)]
     simule = "--simule" in args
     args = [a for a in args if a != "--simule"]
     if simule:
@@ -96,8 +119,9 @@ def main():
         nom = args[0] if args else "llama3.2"
         chemin_prompt = args[1] if len(args) > 1 else None
     if chemin_prompt:
-        decomposition.PROMPT = Path(chemin_prompt)
+        decomposition.PROMPT = decomposition._chemin_prompt(chemin_prompt)
     prompt_nom = decomposition.PROMPT.name
+    jeu = Path(fichier_objectifs).stem if fichier_objectifs else None
 
     if not simule:
         try:
@@ -107,14 +131,15 @@ def main():
             return
 
     DOSSIER.mkdir(exist_ok=True)
-    base = f"{nom.replace(':', '_')}_{prompt_nom.replace('.txt', '')}"
+    base = f"{nom.replace(':', '_')}_{prompt_nom.replace('.txt', '')}" + (f"_{jeu}" if jeu else "")
     lignes = []
-    for i, objectif in enumerate(OBJECTIFS, 1):
+    for i, objectif in enumerate(objectifs, 1):
         modele = modele_factice() if simule else choisir_modele(nom)
         modele, etat = compter(modele)
         debut = time.time()
+        avertissements = []
         try:
-            plan = decomposer(objectif, modele)
+            plan = decomposer(objectif, modele, avertissements=avertissements)
             (DOSSIER / f"{base}_plan{i}.json").write_text(
                 json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
             resultat = ("oui", len(plan["etapes"]), sum(len(e["taches"]) for e in plan["etapes"]))
@@ -127,8 +152,11 @@ def main():
         lignes.append((objectif, resultat[0], etat["appels"], duree, resultat[1], resultat[2]))
         print(f"{objectif} -> valide : {resultat[0]}, tentatives : {etat['appels']}, "
               f"{duree} s, {resultat[1]} étape(s), {resultat[2]} tâche(s)")
+        for a in avertissements:
+            print(f"   ! {a}")
 
-    tableau = [f"Modèle : {nom} | Prompt : {prompt_nom}", "",
+    consigne = prompt_nom.replace(".txt", "") + (f" ({jeu})" if jeu else "")
+    tableau = [f"Modèle : {nom} | Prompt : {consigne}", "",
                "| Objectif | JSON valide | Tentatives | Temps (s) | Étapes | Tâches | Qualité (1-5) |",
                "|---|---|---|---|---|---|---|"]
     tableau += [f"| {o} | {v} | {t} | {d} | {e} | {k} | |" for o, v, t, d, e, k in lignes]

@@ -15,7 +15,7 @@ planification et indicateurs de suivi.
 - `tests/` : tests automatiques
 - `data/` : exemples et données synthétiques
 - `prompts/` : prompts versionnés
-- `docs/` : notes (1.1, 1.2) et décisions
+- `docs/` : notes (1.1 à 4.1), récapitulatifs par semaine et décisions
 
 ## Installation
     python -m venv .venv

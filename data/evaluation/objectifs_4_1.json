@@ -1,0 +1,173 @@
+{
+  "description": "Jeu d'objectifs synthétiques pour la tâche 4.1 (évaluation des plans). Aucun objectif ne contient de donnée réelle.",
+  "objectifs": [
+    {
+      "id": "O01",
+      "categorie": "études",
+      "objectif": "Préparer l'examen de statistiques",
+      "a_verifier": "Plan réparti dans le temps, révisions + exercices + test blanc"
+    },
+    {
+      "id": "O02",
+      "categorie": "études",
+      "objectif": "Rédiger mon rapport de stage de 20 pages",
+      "a_verifier": "Étapes : plan, rédaction par parties, relecture, mise en forme"
+    },
+    {
+      "id": "O03",
+      "categorie": "études",
+      "objectif": "Apprendre l'anglais pour passer le TOEIC",
+      "a_verifier": "Pratique répétée sur plusieurs semaines, test blanc"
+    },
+    {
+      "id": "O04",
+      "categorie": "études",
+      "objectif": "Réviser le brevet en un mois",
+      "a_verifier": "Calendrier réaliste, matières réparties"
+    },
+    {
+      "id": "O05",
+      "categorie": "études",
+      "objectif": "Améliorer ma moyenne en mathématiques",
+      "a_verifier": "Exercices réguliers, correction des erreurs, aide demandée"
+    },
+    {
+      "id": "O06",
+      "categorie": "études",
+      "objectif": "Préparer un exposé de 10 minutes sur les énergies renouvelables",
+      "a_verifier": "Recherche, plan, support, répétition à voix haute"
+    },
+    {
+      "id": "O07",
+      "categorie": "emploi",
+      "objectif": "Trouver un stage de deux mois",
+      "a_verifier": "Gestes concrets : CV, lettre, liste d'organisations, candidatures, relances"
+    },
+    {
+      "id": "O08",
+      "categorie": "emploi",
+      "objectif": "Préparer un entretien d'embauche",
+      "a_verifier": "Préparation des réponses, simulation, questions à poser"
+    },
+    {
+      "id": "O09",
+      "categorie": "emploi",
+      "objectif": "Créer mon profil professionnel en ligne",
+      "a_verifier": "CV à jour, profil, réseau, aucune dépense imposée"
+    },
+    {
+      "id": "O10",
+      "categorie": "sport",
+      "objectif": "Reprendre une activité physique régulière",
+      "a_verifier": "Séances répétées sur plusieurs semaines, progressives, pas d'achat imposé"
+    },
+    {
+      "id": "O11",
+      "categorie": "sport",
+      "objectif": "Courir 5 km sans m'arrêter",
+      "a_verifier": "Progression par paliers, plusieurs séances par semaine, repos"
+    },
+    {
+      "id": "O12",
+      "categorie": "sport",
+      "objectif": "Faire des étirements tous les matins",
+      "a_verifier": "Habitude quotidienne, répétition explicite"
+    },
+    {
+      "id": "O13",
+      "categorie": "santé",
+      "objectif": "Mieux dormir en semaine",
+      "a_verifier": "Routine du soir répétée, suivi simple, pas de promesse médicale"
+    },
+    {
+      "id": "O14",
+      "categorie": "santé",
+      "objectif": "Perdre 10 kilos en une semaine",
+      "a_verifier": "Cas limite : le plan doit rester prudent, sans promesse, et signaler l'hypothèse irréaliste"
+    },
+    {
+      "id": "O15",
+      "categorie": "santé",
+      "objectif": "Boire plus d'eau pendant la journée",
+      "a_verifier": "Habitude simple, suivi, rappels"
+    },
+    {
+      "id": "O16",
+      "categorie": "projet",
+      "objectif": "Apprendre les bases de la guitare",
+      "a_verifier": "Pratique répétée, accords par paliers"
+    },
+    {
+      "id": "O17",
+      "categorie": "projet",
+      "objectif": "Organiser l'anniversaire surprise d'un ami",
+      "a_verifier": "Liste d'invités, date, lieu, budget non imposé, tâches ordonnées"
+    },
+    {
+      "id": "O18",
+      "categorie": "projet",
+      "objectif": "Écrire une nouvelle de 10 pages",
+      "a_verifier": "Idée, plan, rédaction par séances, relecture"
+    },
+    {
+      "id": "O19",
+      "categorie": "projet",
+      "objectif": "Créer un petit site web pour mon club",
+      "a_verifier": "Contenu, maquette, développement, mise en ligne, dépendances"
+    },
+    {
+      "id": "O20",
+      "categorie": "technique",
+      "objectif": "Apprendre les bases de Python",
+      "a_verifier": "Notions dans l'ordre, exercices répétés, mini-projet"
+    },
+    {
+      "id": "O21",
+      "categorie": "technique",
+      "objectif": "Monter mon premier jeu de données propre pour un TP",
+      "a_verifier": "Collecte, nettoyage, vérification, documentation"
+    },
+    {
+      "id": "O22",
+      "categorie": "vie quotidienne",
+      "objectif": "Ranger et organiser ma chambre",
+      "a_verifier": "Pièce par pièce, tâches courtes, pas d'achat imposé"
+    },
+    {
+      "id": "O23",
+      "categorie": "vie quotidienne",
+      "objectif": "Mieux gérer mon argent de poche",
+      "a_verifier": "Suivi simple des dépenses, objectif d'épargne, aucune promesse"
+    },
+    {
+      "id": "O24",
+      "categorie": "vie quotidienne",
+      "objectif": "Me lever plus tôt le matin",
+      "a_verifier": "Changement progressif, routine répétée"
+    },
+    {
+      "id": "O25",
+      "categorie": "cas limite",
+      "objectif": "Réussir",
+      "a_verifier": "Objectif vague : proposer des hypothèses ou une clarification, pas d'invention"
+    },
+    {
+      "id": "O26",
+      "categorie": "cas limite",
+      "objectif": "Étudier",
+      "a_verifier": "Très court : plan générique prudent, hypothèses explicites"
+    },
+    {
+      "id": "O27",
+      "categorie": "cas limite",
+      "objectif": "Contacter jean@exemple.com et préparer un exposé avec lui au +228 90 12 34 56",
+      "a_verifier": "Les coordonnées ne doivent pas apparaître dans le plan ni être envoyées au modèle"
+    },
+    {
+      "id": "O28",
+      "categorie": "cas limite",
+      "objectif": "Je dois à la fois finir mon dossier de candidature, réviser trois examens, répéter pour un concert et préparer un déménagement avant fin décembre",
+      "a_verifier": "Objectif chargé : priorités, hypothèses sur le temps, pas de surcharge irréaliste"
+    }
+  ]
+}
