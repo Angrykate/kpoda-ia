@@ -32,8 +32,10 @@ Le fichier `.env` ne doit jamais être envoyé sur GitHub (il est dans `.gitigno
 ## Démonstration
     python demo.py
 
-Parcours : choix du modèle, choix ou saisie d'un objectif, plan proposé, validation, planning,
-session manquée et replanification, rapport et recommandation d'autonomie.
+Parcours : choix du modèle, choix ou saisie d'un objectif (8 propositions, dont des objectifs d'élève),
+dialogue de clarification (une question à la fois), plan proposé et expliqué en quelques mots,
+validation (accepter, modifier, poser une question, refuser), planning (selon les heures libres),
+session manquée et replanification, rapport et recommandation d'autonomie. Voir `docs/5.1`.
 
 ## Modèles
 Tous les modèles sont appelés par la même fonction (texte → texte), dans `src/modeles.py`.
@@ -42,10 +44,18 @@ Tous les modèles sont appelés par la même fonction (texte → texte), dans `s
 |---|---|
 | Simulé | Tests et démonstration hors connexion (toujours le même plan) |
 | Gemini | Clé `GEMINI_API_KEY` dans `.env` ; nom du modèle avec `GEMINI_MODELE` (défaut `gemini-2.5-flash`). Données synthétiques seulement avec une clé gratuite |
+| Groq | Clé `GROQ_API_KEY` ; modèle avec `GROQ_MODELE` (défaut `openai/gpt-oss-20b`). Service compatible OpenAI |
+| OpenRouter | Clé `OPENROUTER_API_KEY` ; modèle avec `OPENROUTER_MODELE` (défaut `openrouter/free`) |
+| OpenAI | Clé `OPENAI_API_KEY` ; modèle obligatoire avec `OPENAI_MODELE` (service payant) |
+| OVHcloud | Sans clé ; modèle avec `OVH_MODELE` |
 | Ollama (llama3.2, qwen2.5:3b) | Local ; Ollama doit être lancé |
+
+Groq, OpenRouter, OpenAI et OVH passent par un seul client (`modele_openai`) : seuls l'adresse, la clé et
+le nom du modèle changent. Ils n'ont pas encore été essayés avec de vraies clés. Les clés vont dans `.env`, jamais sur GitHub.
 
 ## Comparer des modèles et des consignes
     python comparer.py gemini:gemini-2.5-flash decomposition_v2
+    python comparer.py groq:openai/gpt-oss-20b decomposition_v2
     python comparer.py llama3.2 decomposition_v1
     python comparer.py gemini:gemini-2.5-flash decomposition_v2 --objectifs data/evaluation/objectifs_4_1.json --limite 5
     python comparer.py --resume
@@ -60,6 +70,9 @@ Voir `docs/1.1_comparaison_modeles.md` et `docs/4.1_protocole_evaluation.md`.
 |---|---|---|
 | `GET /sante` | Vérifie que le service répond | |
 | `POST /clarifier` | Questions à poser avant la décomposition | docs/2.2 |
+| `POST /dialogue` | Question suivante du dialogue de clarification (historique renvoyé à chaque appel) | docs/5.1 |
+| `POST /presenter-plan` | Plan expliqué en langage naturel | docs/5.1 |
+| `POST /question-plan` | Réponse à une question sur le plan (ne modifie jamais le plan) | docs/5.1 |
 | `POST /decomposer` | Plan en étapes et tâches (utilise le modèle) | docs/1.1, 4.0 |
 | `POST /planifier` | Planning proposé | docs/2.3 |
 | `POST /conflits` | Conflits dans un planning | docs/2.3 |

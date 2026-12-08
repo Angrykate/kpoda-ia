@@ -17,3 +17,11 @@
 ## À valider
 - `null` accepté pour les pourcentages du rapport (Membre 2).
 - Seuils des contrôles (au moins 2 étapes et 4 tâches).
+
+## Ajouts du 8 décembre
+- Contrôle de cohérence des indicateurs ; consigne v2 par défaut ; consigne v3 expérimentale.
+- Tâches chronométrées planifiées d'une traite quand un créneau assez long existe.
+- Assistant conversationnel : dialogue, présentation du plan, questions sur le plan (docs/5.1).
+- Modification du plan avant validation (`src/edition_plan.py`).
+- Client compatible OpenAI : Groq, OpenRouter, OpenAI, OVH (à essayer avec de vraies clés).
+- Démonstration : 8 objectifs, dialogue, explication, modification, heures libres, avertissements de replanification.

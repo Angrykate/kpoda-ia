@@ -8,6 +8,8 @@ from .clarification import questions_clarification
 from .autonomie import DonneesInsuffisantes, recommander_autonomie
 from .conflits import detecter_conflits
 from .decomposition import ErreurDecomposition, decomposer
+from .dialogue import MAX_QUESTIONS, question_suivante
+from .explication import presenter_plan, repondre_question
 from .modeles import modele_factice
 from .indicateurs import indicateurs_par_semaine
 from .planification import planifier
@@ -64,6 +66,32 @@ class DemandeRapport(BaseModel):
     nb_semaines: int = Field(default=4, ge=1, le=26)   # utilisé par le rapport parental
 
 
+class Echange(BaseModel):
+    question: str = Field(min_length=1, max_length=300)
+    reponse: str = Field(default="", max_length=500)
+
+
+class DemandeDialogue(BaseModel):
+    objectif: str = Field(min_length=3, max_length=500)
+    historique: list[Echange] = Field(default=[], max_length=10)
+    maximum: int = Field(default=MAX_QUESTIONS, ge=1, le=6)
+
+
+class DemandePresentation(BaseModel):
+    plan: dict
+
+
+class DemandeQuestionPlan(BaseModel):
+    plan: dict
+    question: str = Field(min_length=1, max_length=300)
+
+
+def _plan_valide(plan):
+    erreurs = valider(plan)
+    if erreurs:
+        raise HTTPException(status_code=422, detail="plan invalide : " + "; ".join(erreurs[:3]))
+
+
 @app.get("/sante")
 def sante():
     return {"statut": "ok"}
@@ -81,6 +109,29 @@ def decomposer_objectif(demande: DemandeDecomposition):
 def clarifier(demande: DemandeDecomposition):
     """Questions à poser avant la décomposition (liste vide = objectif assez précis)."""
     return {"questions": questions_clarification(demande.objectif)}
+
+
+@app.post("/dialogue")
+def dialogue(demande: DemandeDialogue):
+    """Prochaine question de clarification (sans état : l'historique est renvoyé à chaque appel).
+
+    `termine` vaut true quand l'information suffit ou que le nombre maximal de questions est atteint."""
+    return question_suivante(demande.objectif, [e.model_dump() for e in demande.historique],
+                            MODELE, demande.maximum)
+
+
+@app.post("/presenter-plan")
+def presenter(demande: DemandePresentation):
+    """Présentation du plan en langage naturel (`source` indique modèle ou texte écrit par le code)."""
+    _plan_valide(demande.plan)
+    return presenter_plan(demande.plan, MODELE)
+
+
+@app.post("/question-plan")
+def question_plan(demande: DemandeQuestionPlan):
+    """Réponse à une question de l'élève sur son plan. Ne modifie jamais le plan."""
+    _plan_valide(demande.plan)
+    return repondre_question(demande.plan, demande.question, MODELE)
 
 
 @app.post("/planifier")
