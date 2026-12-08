@@ -6,6 +6,9 @@ Exemples :
     python comparer.py gemini:gemini-3.8-flash decomposition_v2               # API Gemini, consigne v2
     python comparer.py gemini:gemini-3.8-flash decomposition_v2 --objectifs data/evaluation/objectifs_4_1.json
     python comparer.py gemini:gemini-3.8-flash decomposition_v2 --objectifs data/evaluation/objectifs_4_1.json --limite 5
+    python comparer.py groq:openai/gpt-oss-20b decomposition_v2                # Groq (clé GROQ_API_KEY dans .env)
+    python comparer.py openrouter:openrouter/free decomposition_v2            # OpenRouter
+    python comparer.py openai:<modèle> decomposition_v2                       # OpenAI (payant)
     python comparer.py --simule                          # test hors connexion
     python comparer.py --resume                          # tableau de synthèse de tous les essais
 """
@@ -16,7 +19,7 @@ from pathlib import Path
 
 from src import decomposition
 from src.decomposition import ErreurDecomposition, decomposer
-from src.modeles import ErreurModele, modele_factice, modele_gemini, modele_ollama
+from src.modeles import FOURNISSEURS, ErreurModele, modele_factice, modele_fournisseur, modele_gemini, modele_ollama
 
 OBJECTIFS = [
     "Préparer l'examen de statistiques",
@@ -56,6 +59,10 @@ def compter(modele):
 def choisir_modele(nom):
     if nom.startswith("gemini:"):
         return modele_gemini(nom.split(":", 1)[1])
+    fournisseur, _, modele = nom.partition(":")
+    if fournisseur in FOURNISSEURS:
+        # « groq:nom-du-modele » ; « groq: » ou « groq » seul : modèle indiqué dans .env
+        return modele_fournisseur(fournisseur, modele or None)
     return modele_ollama(nom)
 
 

@@ -37,3 +37,11 @@ def test_comparer_simule_avec_jeu_et_prompt(tmp_path, monkeypatch, capsys):
     assert texte.count("| oui |") == 3
     essais = comparer.lire_resultats(tmp_path / "resultats")
     assert len(essais) == 1 and len(essais[0][2]) == 3
+
+
+def test_choisir_modele_fournisseurs(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "K")
+    monkeypatch.setenv("GROQ_MODELE", "m")
+    assert callable(comparer.choisir_modele("groq:openai/gpt-oss-20b"))
+    assert callable(comparer.choisir_modele("groq"))
+    assert callable(comparer.choisir_modele("qwen2.5:3b"))      # reste un modèle Ollama

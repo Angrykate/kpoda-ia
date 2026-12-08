@@ -145,3 +145,129 @@ def test_erreur_ollama_affiche_le_vrai_message():
         m("bonjour")
     assert "500" in str(e.value) and "more system memory" in str(e.value)
     s.shutdown()
+
+
+# --- clients compatibles OpenAI ---------------------------------------------------------------
+from src.modeles import FOURNISSEURS, modele_fournisseur, modele_openai
+
+
+def serveur_openai(reponses):
+    """Serveur qui renvoie successivement les (statut, corps, en-têtes) donnés."""
+    vus = {"requetes": []}
+    liste = list(reponses)
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            vus["requetes"].append({"chemin": self.path, "auth": self.headers.get("Authorization"),
+                                    "corps": json.loads(self.rfile.read(int(self.headers["Content-Length"])))})
+            statut, corps, entetes = liste.pop(0) if len(liste) > 1 else liste[0]
+            self.send_response(statut)
+            for k, v in (entetes or {}).items():
+                self.send_header(k, v)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(corps).encode())
+
+        def log_message(self, *a):
+            pass
+
+    s = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s, vus
+
+
+REPONSE_OK = (200, {"choices": [{"message": {"content": "bonjour !"}}]}, None)
+
+
+def test_openai_nominal_et_entetes():
+    s, vus = serveur_openai([REPONSE_OK])
+    m = modele_openai("mon-modele", f"http://127.0.0.1:{s.server_port}/v1/", cle="CLE")
+    assert m("salut") == "bonjour !"
+    r = vus["requetes"][0]
+    assert r["chemin"] == "/v1/chat/completions" and r["auth"] == "Bearer CLE"
+    assert r["corps"] == {"model": "mon-modele", "messages": [{"role": "user", "content": "salut"}]}
+    s.shutdown()
+
+
+def test_openai_cle_lue_dans_l_environnement(monkeypatch):
+    monkeypatch.setenv("MA_CLE", "ENV")
+    s, vus = serveur_openai([REPONSE_OK])
+    modele_openai("m", f"http://127.0.0.1:{s.server_port}", "MA_CLE")("x")
+    assert vus["requetes"][0]["auth"] == "Bearer ENV"
+    s.shutdown()
+
+
+def test_openai_cle_absente(monkeypatch):
+    monkeypatch.delenv("MA_CLE", raising=False)
+    with pytest.raises(ErreurModele) as e:
+        modele_openai("m", "http://127.0.0.1:1", "MA_CLE")
+    assert "MA_CLE" in str(e.value)
+
+
+def test_openai_sans_cle_pas_d_entete():
+    s, vus = serveur_openai([REPONSE_OK])
+    modele_openai("m", f"http://127.0.0.1:{s.server_port}", None)("x")
+    assert vus["requetes"][0]["auth"] is None
+    s.shutdown()
+
+
+def test_openai_reessaie_apres_429_puis_reussit():
+    s, vus = serveur_openai([(429, {"error": "x"}, {"Retry-After": "7"}), REPONSE_OK])
+    attentes = []
+    m = modele_openai("m", f"http://127.0.0.1:{s.server_port}", cle="C", pause=attentes.append)
+    assert m("x") == "bonjour !" and attentes == [7.0] and len(vus["requetes"]) == 2
+    s.shutdown()
+
+
+def test_openai_abandonne_apres_les_reessais():
+    s, vus = serveur_openai([(503, {"error": "x"}, None)])
+    m = modele_openai("m", f"http://127.0.0.1:{s.server_port}", cle="C", pause=lambda t: None, reessais=2)
+    with pytest.raises(ErreurModele) as e:
+        m("x")
+    assert "surchargé" in str(e.value) and len(vus["requetes"]) == 3
+    s.shutdown()
+
+
+@pytest.mark.parametrize("code,mot", [(401, "clé"), (404, "introuvable"), (400, "refusée")])
+def test_openai_erreurs_lisibles_sans_fuite_de_cle(code, mot):
+    s, _ = serveur_openai([(code, {"error": "SECRET"}, None)])
+    m = modele_openai("m", f"http://127.0.0.1:{s.server_port}", cle="SECRET")
+    with pytest.raises(ErreurModele) as e:
+        m("x")
+    assert mot in str(e.value) and "SECRET" not in str(e.value)
+    s.shutdown()
+
+
+@pytest.mark.parametrize("corps", [{"choices": []}, {"x": 1}, {"choices": [{"message": {"content": ""}}]},
+                                   {"choices": [{"message": {"content": None}}]}])
+def test_openai_reponse_vide(corps):
+    s, _ = serveur_openai([(200, corps, None)])
+    with pytest.raises(ErreurModele):
+        modele_openai("m", f"http://127.0.0.1:{s.server_port}", cle="C")("x")
+    s.shutdown()
+
+
+def test_openai_serveur_absent():
+    with pytest.raises(ErreurModele) as e:
+        modele_openai("m", "http://127.0.0.1:1", cle="C")("x")
+    assert "connexion" in str(e.value)
+
+
+def test_fournisseur_modele_depuis_l_environnement(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "K")
+    monkeypatch.setenv("GROQ_MODELE", "mon-groq")
+    s, vus = serveur_openai([REPONSE_OK])
+    monkeypatch.setitem(FOURNISSEURS, "groq", dict(FOURNISSEURS["groq"], adresse=f"http://127.0.0.1:{s.server_port}"))
+    modele_fournisseur("groq")("x")
+    assert vus["requetes"][0]["corps"]["model"] == "mon-groq" and vus["requetes"][0]["auth"] == "Bearer K"
+    s.shutdown()
+
+
+def test_fournisseur_inconnu_ou_sans_modele(monkeypatch):
+    with pytest.raises(ErreurModele):
+        modele_fournisseur("inconnu")
+    monkeypatch.setenv("OPENAI_API_KEY", "K")
+    monkeypatch.delenv("OPENAI_MODELE", raising=False)
+    with pytest.raises(ErreurModele) as e:
+        modele_fournisseur("openai")
+    assert "OPENAI_MODELE" in str(e.value)

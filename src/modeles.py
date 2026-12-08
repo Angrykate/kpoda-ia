@@ -139,3 +139,93 @@ def modele_gemini(nom, cle=None, delai=180,
             raise ErreurModele("réponse vide ou bloquée par le service") from None
 
     return appeler
+
+
+# --- Services « compatibles OpenAI » : Groq, OpenRouter, OpenAI, OVH... -------------------------
+# Ils parlent tous le même langage : POST {adresse}/chat/completions avec une clé « Bearer ».
+# Un seul client suffit donc pour tous ; seuls l'adresse, la variable de clé et le modèle changent.
+# Aucune clé n'est écrite dans le code : elle est lue dans l'environnement ou le fichier .env.
+FOURNISSEURS = {
+    "groq": {"nom": "Groq", "adresse": "https://api.groq.com/openai/v1", "cle_env": "GROQ_API_KEY",
+             "modele_env": "GROQ_MODELE", "modele_defaut": "openai/gpt-oss-20b"},
+    "openrouter": {"nom": "OpenRouter", "adresse": "https://openrouter.ai/api/v1", "cle_env": "OPENROUTER_API_KEY",
+                   "modele_env": "OPENROUTER_MODELE", "modele_defaut": "openrouter/free"},
+    "openai": {"nom": "OpenAI", "adresse": "https://api.openai.com/v1", "cle_env": "OPENAI_API_KEY",
+               "modele_env": "OPENAI_MODELE", "modele_defaut": None},
+    "ovh": {"nom": "OVHcloud AI Endpoints", "adresse": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+            "cle_env": None, "modele_env": "OVH_MODELE", "modele_defaut": None},
+}
+
+
+def _charger_env():
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()
+    except ImportError:
+        pass
+
+
+def modele_openai(nom, base_url, cle_env=None, delai=180, reessais=2, pause=None, cle=None):
+    """Appelle un service compatible OpenAI. `cle_env` : nom de la variable qui contient la clé
+    (None = service sans clé). Limite d'utilisation (429) ou surcharge (503) : attente puis nouvel essai."""
+    import os
+    import time
+    pause = pause or time.sleep
+    _charger_env()
+    if cle is None and cle_env:
+        cle = os.environ.get(cle_env)
+        if not cle:
+            raise ErreurModele(f"clé introuvable : ajoutez {cle_env}=... dans le fichier .env")
+    base = base_url.rstrip("/")
+
+    def appeler(prompt: str) -> str:
+        corps = json.dumps({"model": nom, "messages": [{"role": "user", "content": prompt}]}).encode("utf-8")
+        entetes = {"Content-Type": "application/json"}
+        if cle:
+            entetes["Authorization"] = f"Bearer {cle}"
+        requete = urllib.request.Request(f"{base}/chat/completions", data=corps, headers=entetes)
+        essai = 0
+        while True:
+            try:
+                with urllib.request.urlopen(requete, timeout=delai) as reponse:
+                    donnees = json.loads(reponse.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as e:
+                if e.code in (429, 503) and essai < reessais:
+                    pause(_attente(e, essai))
+                    essai += 1
+                    continue
+                raisons = {400: "demande refusée (vérifiez le nom du modèle)",
+                           401: "clé refusée", 403: "clé refusée ou accès interdit",
+                           404: "modèle ou adresse introuvable (vérifiez le nom du modèle)",
+                           413: "demande trop longue pour ce service",
+                           429: "limite d'utilisation atteinte : attendez une minute et recommencez",
+                           503: "service surchargé : recommencez dans quelques minutes"}
+                raise ErreurModele(f"erreur {e.code} : {raisons.get(e.code, 'erreur du service')}") from None
+            except urllib.error.URLError as e:
+                raise ErreurModele(f"connexion impossible : {e.reason}") from None
+            except (ValueError, TimeoutError):
+                raise ErreurModele("réponse illisible ou délai dépassé") from None
+        try:
+            texte = donnees["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError):
+            raise ErreurModele("réponse vide ou inattendue du service") from None
+        if not isinstance(texte, str) or not texte.strip():
+            raise ErreurModele("réponse vide du service")
+        return texte
+
+    return appeler
+
+
+def modele_fournisseur(fournisseur, nom=None, **options):
+    """Crée un modèle pour un fournisseur de FOURNISSEURS. `nom` : modèle voulu ; sinon la variable
+    d'environnement du fournisseur (ex. GROQ_MODELE), puis le modèle par défaut."""
+    import os
+    if fournisseur not in FOURNISSEURS:
+        raise ErreurModele(f"fournisseur inconnu : {fournisseur} (choix : {', '.join(FOURNISSEURS)})")
+    f = FOURNISSEURS[fournisseur]
+    _charger_env()
+    nom = nom or os.environ.get(f["modele_env"]) or f["modele_defaut"]
+    if not nom:
+        raise ErreurModele(f"nom du modèle manquant : ajoutez {f['modele_env']}=... dans le fichier .env")
+    return modele_openai(nom, f["adresse"], f["cle_env"], **options)
