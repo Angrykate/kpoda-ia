@@ -9,7 +9,8 @@ import unicodedata
 
 VERBES = ("modifie|deplace|change|supprime|annule|applique|active|desactive|"
           "mis a jour|reporte|replanifie|ajoute|retire|bloque|debloque|valide|enregistre|"
-          "ajuste|corrige|decale|avance|repousse|cree|reorganise|fixe|mis en place|programme")
+          "ajuste|corrige|decale|avance|repousse|cree|reorganise|fixe|mis en place|programme|"
+          "raccourci|rallonge|allonge|reduit|augmente|remplace|renomme|retarde|efface|echange")
 INFINITIFS = ("modifier|deplacer|changer|supprimer|annuler|appliquer|activer|desactiver|reporter|"
               "replanifier|ajuster|corriger|decaler|bloquer|debloquer|valider|enregistrer|mettre a jour")
 SUJETS = "planning|programme|horaire|regle|restriction|limite|tache|session|calendrier|plan|seance|rendez-vous"

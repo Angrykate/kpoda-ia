@@ -22,6 +22,9 @@ _HABITUDE = re.compile(r"(regulier|habitude|chaque|quotidien|sport|activite phys
 _RECURRENCE = re.compile(r"(semaine|seance|fois|chaque|jour|regulier|repet|routine|hebdo)")
 
 
+_SUR = re.compile(r"\bsur\b\s*(\d+)?")
+
+
 def _norm(texte):
     texte = str(texte).replace("’", "'").lower()
     texte = unicodedata.normalize("NFKD", texte)
@@ -39,9 +42,20 @@ def controler_plan(plan, objectif=""):
     etapes = plan.get("etapes", [])
 
     for e in etapes:
-        if _PLACEHOLDER.search(_norm(e.get("indicateur_progression", ""))):
+        indic = _norm(e.get("indicateur_progression", ""))
+        if _PLACEHOLDER.search(indic):
             erreurs.append(f"l'indicateur de l'étape {e.get('id')} est incomplet "
                            f"(« {e.get('indicateur_progression')} ») : donne de vrais nombres")
+            continue
+        # « X sur N » : N doit être un nombre, et le nombre de tâches de l'étape
+        for m in _SUR.finditer(indic):
+            if m.group(1) is None:
+                erreurs.append(f"l'indicateur de l'étape {e.get('id')} dit « sur » sans nombre "
+                               f"(« {e.get('indicateur_progression')} ») : écris par exemple « sur "
+                               f"{len(e.get('taches', []))} »")
+            elif int(m.group(1)) != len(e.get("taches", [])):
+                avertissements.append(f"indicateur de l'étape {e.get('id')} : « sur {m.group(1)} » "
+                                      f"alors que l'étape compte {len(e.get('taches', []))} tâche(s)")
 
     if len(etapes) < MIN_ETAPES or len(taches) < MIN_TACHES:
         erreurs.append(f"plan trop pauvre ({len(etapes)} étape(s), {len(taches)} tâche(s)) : "

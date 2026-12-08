@@ -76,3 +76,25 @@ def test_taches_terminees_ignorees():
 def test_dependance_circulaire_sans_plantage():
     p = planifier([tache(1, depend_de=["T2"]), tache(2, depend_de=["T1"])], DISPO)
     assert len(p["non_planifiees"]) == 2
+
+
+def _t(i, titre, d):
+    return {"id": f"T{i}", "titre": titre, "duree_minutes": d, "priorite": "haute",
+            "echeance": None, "statut": "a_faire", "depend_de": []}
+
+
+def test_examen_blanc_en_un_bloc():
+    from src.planification import planifier
+    dispo = [{"debut": "2026-12-10T14:00", "fin": "2026-12-10T15:00"},
+             {"debut": "2026-12-11T14:00", "fin": "2026-12-11T17:30"}]
+    r = planifier([_t(1, "Examen blanc en temps limité", 180)], dispo)
+    assert len(r["sessions"]) == 1 and r["sessions"][0]["debut"].startswith("2026-12-11")
+    assert r["non_planifiees"] == []
+
+
+def test_examen_blanc_decoupe_si_aucun_creneau_assez_long():
+    from src.planification import planifier
+    dispo = [{"debut": "2026-12-10T14:00", "fin": "2026-12-10T16:00"},
+             {"debut": "2026-12-11T14:00", "fin": "2026-12-11T16:00"}]
+    r = planifier([_t(1, "Sujet complet en temps limité", 180)], dispo)
+    assert len(r["sessions"]) >= 2 and any("d'une seule traite" in a for a in r["avertissements"])

@@ -8,7 +8,7 @@ from .controles_plan import controler_plan
 from .garde_fous import controler_sortie
 from .validation import valider
 
-PROMPT = (Path(__file__).resolve().parent.parent / "prompts" / "decomposition_v1.txt")
+PROMPT = (Path(__file__).resolve().parent.parent / "prompts" / "decomposition_v2.txt")
 
 
 class ErreurDecomposition(Exception):
@@ -34,7 +34,7 @@ def _chemin_prompt(prompt):
     return chemin
 
 
-def decomposer(objectif, modele, max_tentatives=3, prompt=None, avertissements=None):
+def decomposer(objectif, modele, max_tentatives=3, prompt=None, avertissements=None, precisions=None):
     """Retourne un plan validé, ou lève ErreurDecomposition.
 
     `modele` est une fonction texte -> texte. Les données identifiantes sont
@@ -42,10 +42,15 @@ def decomposer(objectif, modele, max_tentatives=3, prompt=None, avertissements=N
     contrôles de qualité), on réessaie en indiquant l'erreur au modèle.
     `prompt` choisit la version de la consigne (par défaut PROMPT).
     `avertissements`, si on passe une liste, la reçoit : défauts non bloquants du plan retenu.
+    `precisions` : réponses de l'élève aux questions de clarification (liste de phrases). Elles sont
+    envoyées au modèle avec l'objectif, mais les contrôles du plan portent sur l'objectif seul.
     """
-    if donnees_identifiantes(objectif):
-        objectif = masquer(objectif)
-    prompt = _chemin_prompt(prompt).read_text(encoding="utf-8").replace("{objectif}", objectif)
+    texte = objectif
+    if precisions:
+        texte += "\n\nPrécisions données par l'élève :\n" + "\n".join(f"- {x}" for x in precisions)
+    if donnees_identifiantes(texte):
+        objectif, texte = masquer(objectif), masquer(texte)
+    prompt = _chemin_prompt(prompt).read_text(encoding="utf-8").replace("{objectif}", texte)
     derniere_erreur = "aucune réponse"
     for tentative in range(1, max_tentatives + 1):
         reponse = modele(prompt)

@@ -11,12 +11,29 @@ Le résultat porte toujours le statut « en_attente_de_validation » : il n'est
 jamais appliqué sans validation de l'utilisateur.
 """
 import heapq
+import re
+import unicodedata
 from datetime import date, datetime, timedelta
 
 from .conflits import detecter_conflits
 
 RANG = {"haute": 0, "moyenne": 1, "basse": 2}
 STATUTS_A_PLANIFIER = ("a_faire", "en_cours")
+
+
+# Tâches à faire d'une seule traite (une épreuve chronométrée ne se coupe pas en deux)
+_EN_BLOC = re.compile(r"(temps limite|examen blanc|sujet complet|epreuve complete|test blanc complet|"
+                      r"simulation d'examen|conditions d'examen|conditions reelles)")
+
+
+def _sans_accent(texte):
+    texte = unicodedata.normalize("NFKD", str(texte).replace("’", "'").lower())
+    return "".join(c for c in texte if not unicodedata.combining(c))
+
+
+def est_en_bloc(tache):
+    """Vrai si la tâche doit être planifiée en un seul bloc (épreuve chronométrée)."""
+    return bool(_EN_BLOC.search(_sans_accent(tache.get("titre", ""))))
 
 
 def _ordonner(taches):
@@ -78,6 +95,34 @@ def planifier(taches, disponibilites, session_max=90, pause=10,
             continue
         reste = int(t["duree_minutes"])
         premiere = None
+        if est_en_bloc(t) and reste > session_max:
+            # un seul bloc : on cherche un créneau assez long ; sinon on découpe et on prévient
+            pos = ci
+            while pos < len(creneaux):
+                debut_c, fin_c = creneaux[pos]
+                debut = max(debut_c, curseur) if curseur else debut_c
+                dispo = int((fin_c - debut).total_seconds() // 60)
+                if dispo >= reste and max_minutes_jour - utilise.get(debut.date(), 0) >= reste:
+                    break
+                pos += 1
+            if pos < len(creneaux):
+                ci = pos
+                fin = debut + timedelta(minutes=reste)
+                sessions.append({"id": f"S{len(sessions) + 1}", "tache_id": t["id"],
+                                 "debut": debut.isoformat(timespec="minutes"),
+                                 "fin": fin.isoformat(timespec="minutes")})
+                utilise[debut.date()] = utilise.get(debut.date(), 0) + reste
+                curseur = fin + timedelta(minutes=pause)
+                fin_tache[t["id"]] = fin
+                place[t["id"]] = 0
+                if t.get("echeance") and fin.date() > date.fromisoformat(t["echeance"]):
+                    avertissements.append(
+                        f"« {t.get('titre', t['id'])} » est planifiée le {fin:%d/%m}, "
+                        f"après son échéance du {date.fromisoformat(t['echeance']):%d/%m}.")
+                continue
+            avertissements.append(
+                f"« {t.get('titre', t['id'])} » dure {reste} min et devrait se faire d'une seule traite, "
+                f"mais aucun créneau n'est assez long : elle est découpée en séances.")
         while reste > 0 and ci < len(creneaux):
             debut_c, fin_c = creneaux[ci]
             debut = max(debut_c, curseur) if curseur else debut_c

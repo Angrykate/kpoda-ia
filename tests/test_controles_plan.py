@@ -114,3 +114,13 @@ def test_habitude_repetition_dans_le_titre_des_etapes():
     p["etapes"][1]["titre"] = "Semaine 2 : Renforcement progressif"
     r = controler_plan(p, "Reprendre une activité physique régulière")
     assert not any("habitude" in a for a in r["avertissements"])
+
+
+def test_indicateur_sur_sans_nombre_refuse():
+    r = controler_plan(plan(indicateur="Tâches terminées sur le total"))
+    assert any("sans nombre" in e for e in r["erreurs"])
+
+
+def test_indicateur_sur_nombre_different_avertit():
+    r = controler_plan(plan(indicateur="Tâches faites sur 5"))
+    assert r["erreurs"] == [] and any("sur 5" in a for a in r["avertissements"])
